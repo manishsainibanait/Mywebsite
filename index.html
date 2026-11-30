@@ -264,11 +264,37 @@ thead th {
 
 th.check-col, td.check-col { position: sticky; left: 0; background: white !important; z-index: 30; }  
 th.name-col { position: sticky; left: 35px; background: linear-gradient(180deg, #f8fafc, #e2e8f0) !important; color: #1e3a8a; z-index: 31; }  
-td.name-col { position: sticky; left: 35px; background: white !important; z-index: 29; white-space: normal; line-height: 1.2; min-width: 115px; max-width: 135px; }  
+td.name-col { position: sticky; left: 35px; background: white !important; z-index: 29; white-space: normal; line-height: 1.2; min-width: 128px; max-width: 152px; }  
 .cust-father-sub { display: block; font-size: 11px; color: #64748b; font-weight: 600; margin-top: 3px; }
 th.reg-col, td.reg-col { width: 55px !important; text-align: center; font-weight: bold; }  
 .fav-star-btn { cursor: pointer; font-size: 16px; margin-right: 4px; user-select: none; display: inline-block; }
 tr.is-fav-row td { background-color: #fffbeb !important; }
+
+/* ===== HISAB STATUS BADGES ===== */
+.hisab-status-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 6px;
+  border-radius: 6px;
+  margin-top: 4px;
+  line-height: 1.25;
+}
+.status-cleared-new {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+.status-pending-amt {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+.status-empty-acc {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
   
 #popupOverlay, #fasalPopupOverlay, #villagePopup, #changePassPopup, #accountPopupOverlay, #transactionPopupOverlay, #editCustomerLedgerModal {  
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;  
@@ -387,7 +413,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
     background-color: #f0f0f0 !important;
     font-weight: bold !important;
   }
-  .action-col, th.check-col, td.check-col {
+  .action-col, th.check-col, td.check-col, .hisab-status-badge {
     display: none !important;
   }
 }  
@@ -733,7 +759,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
 
     <div id="totalSummary" class="alert alert-info text-center fw-bold mb-3 mx-3" style="display: none; border-radius:12px;"></div>  
 
-    <div class="row mb-3 mt-2 px-3 g-2">  
+    <div class="row mb-2 mt-2 px-3 g-2">  
       <div class="col-5 search-suggest-wrap clearable-input-wrap">  
         <input id="searchBox" autocomplete="off" class="form-control" placeholder="नाम से खोजें..." onfocus="showSearchSuggestions()" oninput="updateClearBtnVisibility('searchBox','btnClearMainSearch'); showSearchSuggestions(); filterCustomers();">  
         <button type="button" id="btnClearMainSearch" class="clear-input-btn" title="Clear Search" onclick="clearMainSearchBox()">✕</button>
@@ -749,7 +775,16 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
           ⭐ फेवरेट
         </button>
       </div>
-    </div>  
+    </div>
+
+    <!-- HISAB STATUS FILTER BAR -->
+    <div class="px-3 mb-3">
+      <div class="btn-group w-100 shadow-sm" role="group" style="border-radius:10px; overflow:hidden;">
+        <button type="button" id="stFilterAll" class="btn btn-sm btn-primary fw-bold" onclick="setHisabStatusFilter('all')">सभी खाते</button>
+        <button type="button" id="stFilterPending" class="btn btn-sm btn-outline-danger fw-bold" onclick="setHisabStatusFilter('pending')">⏳ पेंडिंग हिसाब</button>
+        <button type="button" id="stFilterCleared" class="btn btn-sm btn-outline-success fw-bold" onclick="setHisabStatusFilter('cleared')">✅ क्लियर / नया चालू</button>
+      </div>
+    </div>
 
     <div class="px-3">
       <button class="btn btn-success w-100 mb-3 btn-lg shadow-sm" onclick="openAddCustomer()" style="background:linear-gradient(135deg, #10b981, #059669);">  
@@ -764,7 +799,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
         <thead>  
           <tr>  
             <th class="check-col"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)"></th>  
-            <th class="name-col">नाम</th>  
+            <th class="name-col">नाम व हिसाब स्थिति</th>  
             <th class="reg-col">र.न.</th>  
             <th>गाँव</th>  
             <th>मोबाइल</th>  
@@ -839,7 +874,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
           </div>
           <div class="col-5">
             <button class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-1" onclick="openAccountManager()" style="height:44px; font-weight:700; white-space:nowrap;">
-              ⚙ हिसाब
+              ⚙ हिसाब / डिलीट
             </button>
           </div>
         </div>
@@ -1031,7 +1066,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
           <label class="fw-bold text-primary mb-1" style="font-size:12px;">🏦/💸 खातावार रिपोर्ट फ़िल्टर Source:</label>
           <select id="summarySourceFilter" class="form-select form-select-sm fw-bold" style="border:2px solid #2563eb;" onchange="generateAccountWiseSummary()">
             <option value="all">📊 सभी डेटा (Main Current Ledger + Bank + खर्च)</option>
-            <option value="ledger" selected>📘 केवल ग्राहक करंट हिसाब (Current Active Ledger Only)</option>
+            <option value="ledger" selected>📘 केवल ग्राहक करंट हिसाब (Without Fasal)</option>
             <option value="bank">🏦 केवल बैंक खाता (Bank Book Debit/Credit)</option>
             <option value="kharch">💸 केवल खर्च खाता (Kharch Book Debit/Credit)</option>
           </select>
@@ -1174,15 +1209,16 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
 <!-- ACCOUNT MANAGER POPUP -->
 <div id="accountPopupOverlay">
   <div id="popupBox">
-    <h5 class="text-center mb-3 fw-bold">⚙ हिसाब प्रबंधन</h5>
-    <label class="fw-bold mb-1">📅 हिसाब तारीख</label>
-    <input id="newAccountDate" type="date" class="form-control mb-3" style="height: 45px; font-size: 16px;">
+    <h5 class="text-center mb-3 fw-bold">⚙ हिसाब सीज़न प्रबंधन</h5>
+    <label class="fw-bold mb-1">📅 नया सीज़न तारीख</label>
+    <input id="newAccountDate" type="date" class="form-control mb-2" style="height: 45px; font-size: 16px;">
     <div class="input-group mb-3">
-      <input id="newAccountName" type="text" class="form-control" placeholder="आगे कुछ लिखें (उदा. सीजन)">
+      <input id="newAccountName" type="text" class="form-control" placeholder="सीज़न का नाम (उदा. 2026 रबी)">
       <button class="btn btn-success" onclick="createNewAccount()">+ नया</button>
     </div>
     <hr>
-    <div id="accountListContainer" style="max-height: 220px; overflow-y: auto;" class="p-1"></div>
+    <div class="small text-muted fw-bold mb-2">नीचे किसी भी पुराने सीज़न का नाम बदलें या Delete करें:</div>
+    <div id="accountListContainer" style="max-height: 240px; overflow-y: auto;" class="p-1"></div>
     <button class="btn btn-secondary w-100 mt-3" onclick="closeAccountManager()">बंद करें</button>
   </div>
 </div>
@@ -1252,7 +1288,8 @@ let activeReportTab = 'entries';
 let lastCalculatedSummaryData = []; 
 let summaryFilterMode = 'debit'; 
 let showOnlyFavorites = false;
-window.justSavedEntry = false; 
+let hisabStatusFilterMode = 'all'; // 'all' | 'pending' | 'cleared'
+window.justClosedHisab = false;
 if (!window.accountClearedTracker) { window.accountClearedTracker = {}; }
 
 let currentLedgerEntriesSnapshot = [];
@@ -1526,6 +1563,19 @@ function toggleFavoriteFilter() {
     filterCustomers();
 }
 
+function setHisabStatusFilter(mode) {
+    hisabStatusFilterMode = mode;
+    const btnAll = document.getElementById("stFilterAll");
+    const btnPend = document.getElementById("stFilterPending");
+    const btnClr = document.getElementById("stFilterCleared");
+
+    if (btnAll) btnAll.className = mode === 'all' ? "btn btn-sm btn-primary fw-bold" : "btn btn-sm btn-outline-primary fw-bold";
+    if (btnPend) btnPend.className = mode === 'pending' ? "btn btn-sm btn-danger fw-bold" : "btn btn-sm btn-outline-danger fw-bold";
+    if (btnClr) btnClr.className = mode === 'cleared' ? "btn btn-sm btn-success fw-bold" : "btn btn-sm btn-outline-success fw-bold";
+
+    filterCustomers();
+}
+
 function showSearchSuggestions() {
     const input = document.getElementById("searchBox");
     const box = document.getElementById("customSearchDropdown");
@@ -1582,95 +1632,232 @@ document.addEventListener("pointerdown", function(e) {
     }
 });
 
+/* ===== UNIFIED BALANCE CALCULATOR ===== */
+function calculateSeasonTotalsFromEntries(entriesObj) {
+    let totalC = 0, totalD = 0, totalIDebit = 0, totalICredit = 0, totalFNet = 0;
+    let totalFasalMajduri = 0, totalFasalCut = 0, fasalTQ = 0, fasalTAmount = 0;
+    let hasCloseEntry = false;
+    let count = 0;
+    let hisabCount = 0;
+
+    if (!entriesObj) {
+        return {
+            count: 0, hisabCount: 0, totalC: 0, totalD: 0, totalIDebit: 0, totalICredit: 0, totalNetI: 0,
+            totalFNet: 0, totalFasalMajduri: 0, totalFasalCut: 0, fasalTQ: 0, fasalTAmount: 0,
+            totalEffectiveDebit: 0, totalEffectiveCredit: 0, balance: 0, hisabOnlyBalance: 0, hasCloseEntry: false
+        };
+    }
+
+    Object.keys(entriesObj).forEach(eid => {
+        let d = entriesObj[eid];
+        if (!d || typeof d !== 'object') return;
+        count++;
+        if (d.isCloseEntry) hasCloseEntry = true;
+
+        if (d.isFasal) {
+            totalFNet += +d.netFasal || 0;
+            totalFasalMajduri += +d.totalMajduri || 0;
+            totalFasalCut += +d.totalCut || 0;
+            fasalTQ += +d.quintal || 0;
+            fasalTAmount += +d.totalAmount || 0;
+            return;
+        }
+
+        hisabCount++;
+        let activeAmt = (+d.debit || 0) > 0 ? (+d.debit || 0) : (+d.credit || 0);
+        let intVal = +d.interestAmount || 0;
+
+        if (d.startDate && !d.endDate && activeAmt > 0 && (+d.interest || 0) > 0) {
+            let start = new Date(d.startDate);
+            let today = new Date();
+            let days = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+            if (days < 0) days = 0;
+            let origInt = ((activeAmt * (+d.interest || 0)) / 100 / 30) * days;
+            intVal = d.useManualInterest ? (+d.manualInterestAmount || 0) : origInt;
+        } else if (d.useManualInterest) {
+            intVal = +d.manualInterestAmount || 0;
+        }
+
+        totalC += +d.credit || 0;
+        totalD += +d.debit || 0;
+        if ((+d.credit || 0) > 0 && (+d.debit || 0) === 0) totalICredit += intVal;
+        else totalIDebit += intVal;
+    });
+
+    let totalEffectiveDebit = totalD + totalIDebit;
+    let hisabOnlyCredit = totalC + totalICredit;
+    let hisabOnlyBalance = totalEffectiveDebit - hisabOnlyCredit;
+    let totalEffectiveCredit = hisabOnlyCredit + totalFNet;
+    let balance = totalEffectiveDebit - totalEffectiveCredit;
+    let totalNetI = totalIDebit - totalICredit;
+
+    return {
+        count, hisabCount, totalC, totalD, totalIDebit, totalICredit, totalNetI,
+        totalFNet, totalFasalMajduri, totalFasalCut, fasalTQ, fasalTAmount,
+        totalEffectiveDebit, totalEffectiveCredit, balance, hisabOnlyBalance, hasCloseEntry
+    };
+}
+
+function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
+    let custAccounts = accountsMap[cid] || {};
+    let custLedgers = ledgersMap[cid] || {};
+
+    let customKeys = [];
+    Object.keys(custAccounts).forEach(k => {
+        if (k !== 'default' && custAccounts[k]) customKeys.push(k);
+    });
+    Object.keys(custLedgers).forEach(k => {
+        if (k !== 'default' && custLedgers[k] && !customKeys.includes(k)) customKeys.push(k);
+    });
+    customKeys.sort();
+
+    let hasDefault = !!(custAccounts['default'] || custLedgers['default']);
+    let hasNewSeason = customKeys.length > 0;
+    let latestAccId = hasNewSeason ? customKeys[customKeys.length - 1] : (hasDefault ? 'default' : null);
+
+    if (!latestAccId) {
+        return { code: "empty", badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>` };
+    }
+
+    let latestAccName = (custAccounts[latestAccId] && custAccounts[latestAccId].name) ? custAccounts[latestAccId].name : "";
+    let stats = calculateSeasonTotalsFromEntries(custLedgers[latestAccId]);
+    let isLatestMarkedCleared = !!(custAccounts[latestAccId] && custAccounts[latestAccId].isCleared);
+
+    let activeBal = stats.hisabOnlyBalance;
+    let sName = (hasNewSeason && latestAccName) ? ` (${latestAccName})` : "";
+
+    // 1. Latest season created and currently has 0 entries (cleared & fresh season started)
+    if (hasNewSeason && stats.hisabCount === 0) {
+        return {
+            code: "cleared",
+            badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ नया हिसाब चालू${sName}</span>`
+        };
+    }
+
+    // 2. Latest season closed / cleared (balance 0)
+    if (stats.hisabCount > 0 && Math.abs(activeBal) < 0.5 && (stats.hasCloseEntry || isLatestMarkedCleared || (stats.totalC + stats.totalD) > 0)) {
+        return {
+            code: "cleared",
+            badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर${sName}</span>`
+        };
+    }
+
+    // 3. Latest season has pending balance -> PENDING
+    if (stats.hisabCount > 0 && Math.abs(activeBal) >= 0.5) {
+        let dirText = activeBal > 0 ? "देना" : "जमा";
+        return {
+            code: "pending",
+            badgeHtml: `<span class="hisab-status-badge status-pending-amt">⏳ पेंडिंग: ₹${Math.round(Math.abs(activeBal))} (${dirText})</span>`
+        };
+    }
+
+    return { code: "empty", badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>` };
+}
+
 let isRenderingCustomers = false;
 function loadCustomers(callback){
   if (customerRef) { customerRef.off(); customerRef = null; }
   customerRef = db.ref("customers");
   
-  customerRef.on("value", snap => {
+  customerRef.on("value", async snap => {
       if (isRenderingCustomers) return;
       isRenderingCustomers = true;
 
-      requestAnimationFrame(() => {
-          globalFirstAppNames.clear();
-          allCustomersSuggestionList = [];
-          let tempArray = [];
+      try {
+          const [accSnap, ledSnap] = await Promise.all([
+              db.ref("accounts").once("value"),
+              db.ref("ledgers").once("value")
+          ]);
+          const allAccountsMap = accSnap.val() || {};
+          const allLedgersMap = ledSnap.val() || {};
 
-          snap.forEach(c => {
-            let d = c.val();
-            let id = c.key;
-            if (!d) return;
-            tempArray.push({ id, d });
+          requestAnimationFrame(() => {
+              globalFirstAppNames.clear();
+              allCustomersSuggestionList = [];
+              let tempArray = [];
+
+              snap.forEach(c => {
+                let d = c.val();
+                let id = c.key;
+                if (!d) return;
+                tempArray.push({ id, d });
+              });
+
+              tempArray.sort((a, b) => {
+                  let favA = !!a.d.isFavorite ? 1 : 0;
+                  let favB = !!b.d.isFavorite ? 1 : 0;
+                  if (favA !== favB) return favB - favA;
+                  let nameA = (a.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
+                  let nameB = (b.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
+                  return nameA.localeCompare(nameB, 'hi');
+              });
+
+              let rowsHtml = "";
+              tempArray.forEach(item => {
+                let d = item.d;
+                let id = item.id;
+                let isFav = !!d.isFavorite;
+                let cleanName = (d.name || "").replace(/\s+\d+$/, "").replace(/\s+/g," ").trim();
+                let rnVal = String(d.rn || ((d.name || "").match(/\d+$/) || [""])[0] || "");
+                if(d.name) { globalFirstAppNames.add(d.name.trim().toLowerCase()); }
+
+                let statusInfo = computeCustomerHisabStatus(id, allAccountsMap, allLedgersMap);
+
+                if (cleanName) {
+                    allCustomersSuggestionList.push({
+                        id: id,
+                        name: cleanName,
+                        father: (d.father || "").trim(),
+                        village: (d.village || "").trim(),
+                        rn: rnVal,
+                        isFav: isFav
+                    });
+                }
+
+                let formattedName = cleanName
+                    .split(" ")
+                    .map((w,i,arr)=>{
+                       if(i%2===0 && arr[i+1]) return w + "<br>" + arr[i+1];
+                       if(i%2===0) return w;
+                       return "";
+                    })
+                    .join(" ");
+
+                rowsHtml += `
+                <tr data-fav="${isFav ? '1' : '0'}" data-status="${statusInfo.code}" class="${isFav ? 'is-fav-row' : ''}">
+                  <td class="check-col">
+                    <input value="${id}" class="customerCheckbox" type="checkbox">
+                  </td>
+                  <td class="name-col">
+                    <span class="fav-star-btn" onclick="toggleCustomerFavorite('${id}', ${isFav}); event.stopPropagation();">${isFav ? '⭐' : '☆'}</span>
+                    <span style="color:blue;cursor:pointer;font-weight:900" onclick="openLedger('${id}')">
+                      ${formattedName}
+                    </span>
+                    ${d.father ? `<span class="cust-father-sub">पुत्र: ${d.father}</span>` : ""}
+                    <div>${statusInfo.badgeHtml}</div>
+                  </td>
+                  <td class="reg-col">${rnVal}</td>
+                  <td>${d.village || ""}</td>
+                  <td>${d.phone || ""}</td>
+                  <td>${d.aadhar || ""}</td>
+                  <td class="action-col">
+                    <button class="btn btn-sm btn-primary" onclick="editCustomer('${id}')">✏️</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteCustomer('${id}')">🗑</button>
+                  </td>
+                </tr>`;
+              });
+
+              customerTable.innerHTML = rowsHtml;
+              document.getElementById("customerCount").innerText = snap.numChildren();
+              updateClearBtnVisibility("searchBox", "btnClearMainSearch");
+              filterCustomers();
+              isRenderingCustomers = false;
+              if(callback) callback();
           });
-
-          tempArray.sort((a, b) => {
-              let favA = !!a.d.isFavorite ? 1 : 0;
-              let favB = !!b.d.isFavorite ? 1 : 0;
-              if (favA !== favB) return favB - favA;
-              let nameA = (a.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
-              let nameB = (b.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
-              return nameA.localeCompare(nameB, 'hi');
-          });
-
-          let rowsHtml = "";
-          tempArray.forEach(item => {
-            let d = item.d;
-            let id = item.id;
-            let isFav = !!d.isFavorite;
-            let cleanName = (d.name || "").replace(/\s+\d+$/, "").replace(/\s+/g," ").trim();
-            let rnVal = String(d.rn || ((d.name || "").match(/\d+$/) || [""])[0] || "");
-            if(d.name) { globalFirstAppNames.add(d.name.trim().toLowerCase()); }
-
-            if (cleanName) {
-                allCustomersSuggestionList.push({
-                    id: id,
-                    name: cleanName,
-                    father: (d.father || "").trim(),
-                    village: (d.village || "").trim(),
-                    rn: rnVal,
-                    isFav: isFav
-                });
-            }
-
-            let formattedName = cleanName
-                .split(" ")
-                .map((w,i,arr)=>{
-                   if(i%2===0 && arr[i+1]) return w + "<br>" + arr[i+1];
-                   if(i%2===0) return w;
-                   return "";
-                })
-                .join(" ");
-
-            rowsHtml += `
-            <tr data-fav="${isFav ? '1' : '0'}" class="${isFav ? 'is-fav-row' : ''}">
-              <td class="check-col">
-                <input value="${id}" class="customerCheckbox" type="checkbox">
-              </td>
-              <td class="name-col">
-                <span class="fav-star-btn" onclick="toggleCustomerFavorite('${id}', ${isFav}); event.stopPropagation();">${isFav ? '⭐' : '☆'}</span>
-                <span style="color:blue;cursor:pointer;font-weight:900" onclick="openLedger('${id}')">
-                  ${formattedName}
-                </span>
-                ${d.father ? `<span class="cust-father-sub">पुत्र: ${d.father}</span>` : ""}
-              </td>
-              <td class="reg-col">${rnVal}</td>
-              <td>${d.village || ""}</td>
-              <td>${d.phone || ""}</td>
-              <td>${d.aadhar || ""}</td>
-              <td class="action-col">
-                <button class="btn btn-sm btn-primary" onclick="editCustomer('${id}')">✏️</button>
-                <button class="btn btn-sm btn-danger" onclick="deleteCustomer('${id}')">🗑</button>
-              </td>
-            </tr>`;
-          });
-
-          customerTable.innerHTML = rowsHtml;
-          document.getElementById("customerCount").innerText = snap.numChildren();
-          updateClearBtnVisibility("searchBox", "btnClearMainSearch");
-          filterCustomers();
+      } catch (err) {
           isRenderingCustomers = false;
-          if(callback) callback();
-      });
+          console.error(err);
+      }
   });
 }
 
@@ -1682,9 +1869,8 @@ function openLedger(id){
 
   currentCustomerId = id;
   localStorage.setItem("currentCustomerId", id);
-  let savedAcc = localStorage.getItem("lastAccount_" + id);
-  currentAccountId = savedAcc || null;
-  window.justSavedEntry = false; 
+  currentAccountId = null;
+  window.justClosedHisab = false; 
 
   if (document.getElementById("ledgerFilter")) {
       document.getElementById("ledgerFilter").value = "hisab";
@@ -1706,7 +1892,6 @@ function openLedger(id){
     let fullPhone = d.phone || "-";
     let crn = d.rn || "-";
 
-    // Save clean customer profile for print header
     currentCustomerProfileSnapshot = {
         name: fullName,
         father: d.father || "",
@@ -1756,10 +1941,13 @@ function checkAndMigrateLedger(customerId, sessionToken, callback) {
                 callback();
             });
         } else {
-            db.ref("accounts/" + customerId + "/default").once("value").then(acc => {
+            db.ref("accounts/" + customerId).once("value").then(acc => {
                 if (sessionToken !== activeLedgerSessionToken || customerId !== currentCustomerId) return;
-                if(!acc.exists()) { db.ref("accounts/" + customerId + "/default").set({ name: "पुराना हिसाब" }); }
-                callback();
+                if(!acc.exists() || acc.numChildren() === 0) {
+                    db.ref("accounts/" + customerId + "/default").set({ name: "पुराना हिसाब" }).then(() => callback());
+                } else {
+                    callback();
+                }
             });
         }
     });
@@ -1780,19 +1968,23 @@ function loadAccountDropdown(sessionToken, autoTriggerSwitch = false) {
             let d = acc.val();
             let id = acc.key;
             if (!d) return;
+            let statusTag = d.isCleared ? " ✅ (क्लियर)" : "";
             if (id === 'default') {
-                defaultAccount = { id: 'default', name: d.name || "पुराना हिसाब" };
+                defaultAccount = { id: 'default', name: (d.name || "पुराना हिसाब") + statusTag };
             } else {
-                customAccounts.push({ id: id, name: d.name || "नया हिसाब" });
+                customAccounts.push({ id: id, name: (d.name || "नया हिसाब") + statusTag });
             }
         });
 
+        customAccounts.sort((a, b) => a.id.localeCompare(b.id));
         customAccounts.reverse();
 
         let orderedAccounts = [...customAccounts];
         if (defaultAccount) {
             orderedAccounts.push(defaultAccount);
-        } else {
+        }
+
+        if (orderedAccounts.length === 0) {
             orderedAccounts.push({ id: 'default', name: "पुराना हिसाब" });
         }
 
@@ -1903,7 +2095,7 @@ function closeAccountManager() {
 
 function loadAccountListManager() {
     const container = document.getElementById("accountListContainer");
-    container.innerHTML = "लोड हो रहा है...";
+    container.innerHTML = "<div class='text-center p-2 fw-bold text-primary'>लोड हो रहा है...</div>";
     db.ref("accounts/" + currentCustomerId).once("value").then(snap => {
         let customList = [];
         let defItem = null;
@@ -1911,20 +2103,29 @@ function loadAccountListManager() {
             let d = acc.val();
             let id = acc.key;
             if (!d) return;
-            if (id === 'default') defItem = { id, name: d.name };
-            else customList.push({ id, name: d.name });
+            if (id === 'default') defItem = { id, name: d.name || "पुराना हिसाब", isCleared: !!d.isCleared };
+            else customList.push({ id, name: d.name || "नया हिसाब", isCleared: !!d.isCleared });
         });
+        customList.sort((a, b) => a.id.localeCompare(b.id));
         customList.reverse();
         if (defItem) customList.push(defItem);
 
+        if (customList.length === 0) {
+            container.innerHTML = "<div class='text-center p-2 text-muted'>कोई सीज़न नहीं मिला</div>";
+            return;
+        }
+
         let html = "";
         customList.forEach(item => {
+            let activeBadge = item.id === currentAccountId ? `<span class="badge bg-primary mb-1">वर्तमान में खुला है</span>` : "";
+            let clearedBadge = item.isCleared ? `<span class="badge bg-success mb-1 ms-1">✅ क्लियर</span>` : `<span class="badge bg-warning text-dark mb-1 ms-1">⏳ चालू</span>`;
             html += `
-                <div class="border rounded p-2 mb-2 bg-white">
-                    <input id="accName_${item.id}" class="form-control mb-2" value="${item.name}">
+                <div class="border rounded p-2 mb-2 bg-white shadow-sm">
+                    <div>${activeBadge}${clearedBadge}</div>
+                    <input id="accName_${item.id}" class="form-control mb-2 fw-bold" value="${item.name.replace(/"/g, '&quot;')}">
                     <div class="d-flex gap-2">
-                        <button class="btn btn-sm btn-primary flex-fill" onclick="renameAccount('${item.id}')">✏️ Rename</button>
-                        <button class="btn btn-sm btn-danger flex-fill" onclick="deleteAccount('${item.id}')" ${item.id === 'default' ? 'disabled' : ''}>🗑 Delete</button>
+                        <button type="button" class="btn btn-sm btn-primary flex-fill" onclick="renameAccount('${item.id}')">✏️ नाम बदलें</button>
+                        <button type="button" class="btn btn-sm btn-danger flex-fill" onclick="deleteAccount('${item.id}')">🗑 Delete सीज़न</button>
                     </div>
                 </div>
             `;
@@ -1942,7 +2143,7 @@ function createNewAccount() {
     if(text) name += (name ? " - " : "") + text;
     if(!name.trim()) return alert("तारीख या नाम लिखें!");
 
-    db.ref("accounts/" + currentCustomerId).push({ name: name }).then((newRef) => {
+    db.ref("accounts/" + currentCustomerId).push({ name: name, isCleared: false }).then((newRef) => {
         newAccountName.value = "";
         document.getElementById("newAccountDate").value = "";
         switchAccount(newRef.key);
@@ -1950,24 +2151,52 @@ function createNewAccount() {
     });
 }
 
-function deleteAccount(accId) {
-    if(accId === 'default') return alert("Main हिसाब डिलीट नहीं हो सकता!");
-    if(!confirm("क्या आप यह हिसाब और इसकी सभी entries डिलीट करना चाहते हैं?")) return;
-    db.ref("accounts/" + currentCustomerId + "/" + accId).remove();
-    db.ref("ledgers/" + currentCustomerId + "/" + accId).remove();
-    if(currentAccountId === accId) {
-        currentAccountId = null;
+async function deleteAccount(accId) {
+    if (!currentCustomerId || !accId) return;
+    if (!confirm("क्या आप वाकई यह हिसाब सीज़न और इसकी सभी entries हमेशा के लिए Delete करना चाहते हैं?")) return;
+
+    try {
+        delete window.accountClearedTracker[currentCustomerId + "_" + accId];
+
+        await db.ref("accounts/" + currentCustomerId + "/" + accId).remove();
+        await db.ref("ledgers/" + currentCustomerId + "/" + accId).remove();
+
+        const remSnap = await db.ref("accounts/" + currentCustomerId).once("value");
+        let remCustomKeys = [];
+        let hasDef = false;
+        remSnap.forEach(c => {
+            if (!c.val()) return;
+            if (c.key === 'default') hasDef = true;
+            else remCustomKeys.push(c.key);
+        });
+        remCustomKeys.sort();
+
+        if (remCustomKeys.length === 0 && !hasDef) {
+            let todayStr = new Date().toISOString().split("T")[0];
+            let freshName = formatAppDate(todayStr) + " - नया हिसाब";
+            let freshRef = await db.ref("accounts/" + currentCustomerId).push({ name: freshName, isCleared: false });
+            currentAccountId = freshRef.key;
+        } else if (currentAccountId === accId || (!remCustomKeys.includes(currentAccountId) && !(currentAccountId === 'default' && hasDef))) {
+            currentAccountId = remCustomKeys.length > 0 ? remCustomKeys[remCustomKeys.length - 1] : 'default';
+        }
+
+        localStorage.setItem("lastAccount_" + currentCustomerId, currentAccountId);
         loadAccountDropdown(activeLedgerSessionToken, true);
+        loadAccountListManager();
+        alert("✔ पुराना हिसाब सीज़न सफलतापूर्वक Delete कर दिया गया!");
+    } catch (err) {
+        alert("डिलीट करने में त्रुटि: " + err.message);
     }
-    loadAccountListManager();
 }
 
 function renameAccount(accId){
     let newName = document.getElementById("accName_" + accId).value.trim();
     if(!newName) return alert("हिसाब का नाम लिखें!");
-    db.ref("accounts/" + currentCustomerId + "/" + accId).update({ name: newName });
-    loadAccountDropdown(activeLedgerSessionToken, false);
-    alert("✔ हिसाब नाम बदल दिया गया");
+    db.ref("accounts/" + currentCustomerId + "/" + accId).update({ name: newName }).then(() => {
+        loadAccountDropdown(activeLedgerSessionToken, false);
+        loadAccountListManager();
+        alert("✔ हिसाब नाम बदल दिया गया");
+    });
 }
 
 function loadLedger(sessionToken){
@@ -1997,7 +2226,6 @@ function loadLedger(sessionToken){
         }
       });
 
-      /* ===== OLDEST ENTRIES ON TOP, NEWEST AT BOTTOM ===== */
       entries.sort((a,b)=>{
           let da = new Date(a.startDate || a.date || 0).getTime();
           let dbTime = new Date(b.startDate || b.date || 0).getTime();
@@ -2264,29 +2492,45 @@ function loadLedger(sessionToken){
 
       generateFasalSummary(allFasal);  
 
-      if (window.justSavedEntry && entries.length > 0 && Math.abs(balance) < 0.01) {
-          window.justSavedEntry = false; 
-          let currentTrackerKey = currentCustomerId + "_" + currentAccountId;
-          
-          if (!window.accountClearedTracker[currentTrackerKey] && !window.isAutoCreatingAccount) {
-              window.accountClearedTracker[currentTrackerKey] = true; 
+      /* ===== ONE-TIME AUTO-SEASON ONLY WHEN USER EXPLICITLY CLOSES HISAB ===== */
+      if (window.justClosedHisab && entries.length > 0 && Math.abs(balance) < 0.5) {
+          window.justClosedHisab = false; 
+          const closingCid = targetCid;
+          const closingAccId = targetAccId;
+          const trackerKey = closingCid + "_" + closingAccId;
+
+          if (!window.accountClearedTracker[trackerKey] && !window.isAutoCreatingAccount) {
+              window.accountClearedTracker[trackerKey] = true;
               window.isAutoCreatingAccount = true;
-              
-              let todayStr = new Date().toISOString().split("T")[0];
-              let autoName = formatAppDate(todayStr) + " - नया सीज़न (ऑटो)";
-              
-              db.ref("accounts/" + currentCustomerId).push({ name: autoName }).then((newAccSnap) => {
-                  let newId = newAccSnap.key;
-                  window.isAutoCreatingAccount = false;
-                  switchAccount(newId);
-                  alert("⚖️ इस ग्राहक का पुराना हिसाब CLEAR (0) हो गया है! खाता ऑटोमैटिक नया शुरू कर दिया गया है।");
+
+              db.ref("accounts/" + closingCid + "/" + closingAccId).once("value").then(accSnap => {
+                  const accData = accSnap.val() || {};
+                  if (accData.isCleared) {
+                      window.isAutoCreatingAccount = false;
+                      return;
+                  }
+
+                  let todayStr = new Date().toISOString().split("T")[0];
+                  let autoName = formatAppDate(todayStr) + " - नया सीज़न";
+
+                  db.ref("accounts/" + closingCid + "/" + closingAccId).update({ isCleared: true }).then(() => {
+                      return db.ref("accounts/" + closingCid).push({ name: autoName, isCleared: false });
+                  }).then((newAccSnap) => {
+                      window.isAutoCreatingAccount = false;
+                      if (currentCustomerId === closingCid) {
+                          switchAccount(newAccSnap.key);
+                      }
+                      alert("⚖️ हिसाब CLEAR (0) हो गया है! एक नया सीज़न चालू कर दिया गया है।");
+                  }).catch(() => {
+                      window.isAutoCreatingAccount = false;
+                  });
               });
           }
       }
   });
 }  
 
-/* ===== CLEAN PRINT HEADER: ONLY CUSTOMER NAME, FATHER NAME & VILLAGE (NO R.N., NO SEASON) ===== */
+/* ===== CLEAN PRINT HEADER: ONLY CUSTOMER NAME, FATHER NAME & VILLAGE ===== */
 function printLedger(){  
     let prof = currentCustomerProfileSnapshot || {};
     let custName = (prof.name || "").trim();
@@ -2603,7 +2847,6 @@ function saveTransaction(){
         interestType: (+tDebit.value || 0) > 0 ? "debit" : "credit", note: tNote.value
     };
 
-    window.justSavedEntry = true; 
     if(window.editingTransactionId){
         db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId + "/" + window.editingTransactionId).update(data);
         window.editingTransactionId = null;
@@ -2682,7 +2925,6 @@ function saveFasal(){
     rate:r, totalAmount, totalMajduri, totalCut, netFasal:net, majType: type, note:fNote.value
   };
 
-  window.justSavedEntry = true; 
   if(window.editingFasalId){
       db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId + "/" + window.editingFasalId).update(data);
       window.editingFasalId = null;
@@ -2694,7 +2936,6 @@ function saveFasal(){
 
 function deleteLedgerEntry(id){  
   if(!confirm("हटाना चाहते हैं?")) return;  
-  window.justSavedEntry = true; 
   db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId + "/" + id).remove();  
 }  
 
@@ -2715,7 +2956,9 @@ function filterCustomers() {
         let name = r.cells[1].innerText.replace(/\s+/g, " ").toLowerCase(); 
         let vill = r.cells[3].innerText;  
         let isFav = r.getAttribute("data-fav") === "1";
-        let ok = (search === "" || name.includes(search)) && (village === "" || village === vill) && (!showOnlyFavorites || isFav);  
+        let rowStatus = r.getAttribute("data-status") || "empty";
+        let statusOk = (hisabStatusFilterMode === 'all') || (rowStatus === hisabStatusFilterMode);
+        let ok = (search === "" || name.includes(search)) && (village === "" || village === vill) && (!showOnlyFavorites || isFav) && statusOk;  
         r.style.display = ok ? "" : "none";  
     });  
 }  
@@ -2765,7 +3008,7 @@ function deleteSelectedCustomers() {
   
 function printCustomers() {  
     let table = document.getElementById("customerTableMain").cloneNode(true);  
-    table.querySelectorAll('.action-col, .check-col, .fav-star-btn').forEach(el => el.remove());  
+    table.querySelectorAll('.action-col, .check-col, .fav-star-btn, .hisab-status-badge').forEach(el => el.remove());  
     window.currentPrintCustName = "Customer_List";
     let html = `<div style="text-align:center;font-size:18px;font-weight:bold;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;">ग्राहक सूची</div>${table.outerHTML}`;  
     openPrintPreviewManual(html);  
@@ -3161,7 +3404,7 @@ function isBankEntryMatchCustomer(entryDesc, customerName, allCustomers) {
 function generateAccountWiseSummary() {
   const container = document.getElementById("reportSummaryList");
   const banner = document.getElementById("grandSummaryTotalBanner");
-  container.innerHTML = "<div class='text-center p-3 fw-bold text-primary'>📊 केवल करंट एक्टिव हिसाब खंगाला जा रहा है...</div>";
+  container.innerHTML = "<div class='text-center p-3 fw-bold text-primary'>📊 केवल करंट एक्टिव हिसाब (Without Fasal) खंगाला जा रहा है...</div>";
 
   let from = fromDate.value ? new Date(fromDate.value) : null;
   let to = toDate.value ? new Date(toDate.value) : null;
@@ -3199,17 +3442,13 @@ function generateAccountWiseSummary() {
       let totalC = 0, totalD = 0, totalIDebit = 0, totalICredit = 0, totalFNet = 0;
       let hasValidEntries = false;
 
-      let currentAccId = localStorage.getItem("lastAccount_" + cid);
-      if(!currentAccId) {
-        if (accountsData[cid]) {
-          let pushKeys = Object.keys(accountsData[cid]).filter(id => id !== 'default');
-          currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
-        } else if (ledgers[cid]) {
-          let pushKeys = Object.keys(ledgers[cid]).filter(id => id !== 'default');
-          currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
-        } else {
-          currentAccId = 'default';
-        }
+      let currentAccId = 'default';
+      if (accountsData[cid]) {
+        let pushKeys = Object.keys(accountsData[cid]).filter(id => id !== 'default').sort();
+        currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
+      } else if (ledgers[cid]) {
+        let pushKeys = Object.keys(ledgers[cid]).filter(id => id !== 'default').sort();
+        currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
       }
 
       let activeAccountName = (accountsData[cid] && accountsData[cid][currentAccId] && accountsData[cid][currentAccId].name)
@@ -3225,16 +3464,31 @@ function generateAccountWiseSummary() {
             if (from && new Date(entryDate) < from) return;
             if (to && new Date(entryDate) > to) return;
           }
+
+          if (entry.isFasal) {
+            totalFNet += +entry.netFasal || 0;
+            return; // Exclude fasal from Without-Fasal Khatawar balance
+          }
           
           hasValidEntries = true;
           totalC += +entry.credit || 0;
           totalD += +entry.debit || 0;
-          
-          let computedInt = entry.useManualInterest ? (+entry.manualInterestAmount || 0) : (+entry.interestAmount || 0);
+
+          let activeAmt = (+entry.debit || 0) > 0 ? (+entry.debit || 0) : (+entry.credit || 0);
+          let computedInt = +entry.interestAmount || 0;
+          if (entry.startDate && !entry.endDate && activeAmt > 0 && (+entry.interest || 0) > 0) {
+            let start = new Date(entry.startDate);
+            let today = new Date();
+            let days = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+            if (days < 0) days = 0;
+            let origInt = ((activeAmt * (+entry.interest || 0)) / 100 / 30) * days;
+            computedInt = entry.useManualInterest ? (+entry.manualInterestAmount || 0) : origInt;
+          } else if (entry.useManualInterest) {
+            computedInt = +entry.manualInterestAmount || 0;
+          }
+
           if ((+entry.credit || 0) > 0 && (+entry.debit || 0) === 0) totalICredit += computedInt;
           else totalIDebit += computedInt;
-          
-          if(entry.isFasal) totalFNet += +entry.netFasal || 0;
         });
       }
 
@@ -3273,7 +3527,8 @@ function generateAccountWiseSummary() {
       if ((from || to) && !hasValidEntries) return;
 
       let totalI = totalIDebit - totalICredit;
-      let ledgerNetBalance = (totalD + totalIDebit) - (totalC + totalICredit + totalFNet);
+      // WITHOUT FASAL BALANCE (Matches Customer List & Ledger "केवल हिसाब")
+      let ledgerNetBalance = (totalD + totalIDebit) - (totalC + totalICredit);
       let bankNetBalance = bankDbVal - bankCr;
       let kharchNetBalance = kharchDbVal - kharchCr;
 
@@ -3301,11 +3556,10 @@ function generateAccountWiseSummary() {
           <div style="font-size:12px; color:#64748b; font-weight:700; margin-bottom:6px;">🏡 गाँव: ${cvill} | 🎯 करंट हिसाब: <b class="text-primary">${activeAccountName}</b></div>
           
           <div class="p-2 mb-2 border rounded bg-white" style="font-size:12px;">
-            <div class="fw-bold text-primary mb-1" style="border-bottom:1px solid #e2e8f0; padding-bottom:2px;">📘 करंट ग्राहक लेजर:</div>
+            <div class="fw-bold text-primary mb-1" style="border-bottom:1px solid #e2e8f0; padding-bottom:2px;">📘 करंट ग्राहक लेजर (Without Fasal):</div>
             <div class="rep-summary-item"><span>जमा (Credit):</span> <span style="color:#16a34a;">₹${totalC}${totalICredit > 0 ? ` (+₹${totalICredit.toFixed(1)} Int)` : ''}</span></div>
             <div class="rep-summary-item"><span>निकासी (Debit):</span> <span style="color:#b91c1c;">₹${totalD}${totalIDebit > 0 ? ` (+₹${totalIDebit.toFixed(1)} Int)` : ''}</span></div>
             <div class="rep-summary-item"><span>ब्याज (Net Interest):</span> <span style="color:#ea580c;">₹${totalI.toFixed(2)}</span></div>
-            <div class="rep-summary-item"><span>शुद्ध फसल (Net Fasal):</span> <span style="color:#0284c7;">₹${totalFNet.toFixed(2)}</span></div>
           </div>
 
           <div class="row g-2 mb-2" style="font-size:11px;">
@@ -3326,14 +3580,14 @@ function generateAccountWiseSummary() {
           </div>
 
           <div class="rep-summary-item border-top mt-2 pt-2" style="font-size:14px;">
-            <span>करंट हिसाब शुद्ध स्थिति (${sourceMode === 'ledger' ? 'Current Ledger' : sourceMode === 'bank' ? 'Bank' : sourceMode === 'kharch' ? 'Kharch' : 'Combined'} Balance):</span>
+            <span>करंट हिसाब शुद्ध स्थिति (${sourceMode === 'ledger' ? 'Without Fasal' : sourceMode === 'bank' ? 'Bank' : sourceMode === 'kharch' ? 'Kharch' : 'Combined'} Balance):</span>
             <span style="${balanceStyle}">${balanceText}</span>
           </div>
         </div>
       `;
     });
 
-    let sourceLabel = sourceMode === 'ledger' ? 'Current Ledger' : sourceMode === 'bank' ? 'Bank' : sourceMode === 'kharch' ? 'Kharch' : 'Combined';
+    let sourceLabel = sourceMode === 'ledger' ? 'Without Fasal' : sourceMode === 'bank' ? 'Bank' : sourceMode === 'kharch' ? 'Kharch' : 'Combined';
     let labelString = summaryFilterMode === 'debit' ? `🔴 करंट हिसाब कुल निकासी (${sourceLabel} Debit Sum)` : `🟢 करंट हिसाब कुल जमा (${sourceLabel} Credit Sum)`;
     banner.innerText = `${labelString} : ₹${grandRunningTotalAmount.toFixed(2)}`;
     banner.style.backgroundColor = summaryFilterMode === 'debit' ? '#dc2626' : '#16a34a';
@@ -3393,17 +3647,13 @@ function generateReport(){
       let cvillage = cval.village || "";
       let crn = cval.rn || "";
 
-      let currentAccId = localStorage.getItem("lastAccount_" + cid);
-      if(!currentAccId) {
-        if (accountsData[cid]) {
-          let pushKeys = Object.keys(accountsData[cid]).filter(id => id !== 'default');
-          currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
-        } else if (ledgers[cid]) {
-          let pushKeys = Object.keys(ledgers[cid]).filter(id => id !== 'default');
-          currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
-        } else {
-          currentAccId = 'default';
-        }
+      let currentAccId = 'default';
+      if (accountsData[cid]) {
+        let pushKeys = Object.keys(accountsData[cid]).filter(id => id !== 'default').sort();
+        currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
+      } else if (ledgers[cid]) {
+        let pushKeys = Object.keys(ledgers[cid]).filter(id => id !== 'default').sort();
+        currentAccId = pushKeys.length > 0 ? pushKeys[pushKeys.length - 1] : 'default';
       }
 
       if(ledgers[cid] && ledgers[cid][currentAccId]) {
@@ -3484,7 +3734,7 @@ function calculateAiMatchedTotal() { alert("AI Matcher Ready"); }
 function closeHisab(){ document.getElementById("closeHisabPopup").style.display = "flex"; document.getElementById("closeAmount").value = ""; }
 function saveCloseHisab(){  
   let amount = document.getElementById("closeAmount").value.trim(); if(amount === "" || isNaN(amount)) return alert("सही राशि लिखें!");  
-  window.justSavedEntry = true; 
+  window.justClosedHisab = true; 
   db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId).push({ startDate: new Date().toISOString().split("T")[0], endDate: "", credit: Number(amount), debit: 0, interest: 0, days: 0, interestAmount: 0, note: "🔒 हिसाब बंद", isCloseEntry:true });  
   document.getElementById("closeHisabPopup").style.display = "none"; alert("✔ हिसाब बंद हो गया");  
 }  
