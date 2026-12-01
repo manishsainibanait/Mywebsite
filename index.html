@@ -731,7 +731,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
     <div class="sub-header">  
       ग्राहक सूची  
       <span style="font-weight: 700; font-size: 15px; color: #ffffff; margin-left: 6px;">  
-        (कुल ग्राहक : <span id="customerCount" style="color: #fff700; font-weight: 800;">0</span>)  
+        (दिख रहे: <span id="visibleCustomerCount" style="color:#fff700; font-weight:800;">0</span> / कुल: <span id="customerCount" style="color: #fff700; font-weight: 800;">0</span>)  
       </span>  
     </div>    
 
@@ -750,7 +750,11 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
           <li><a class="dropdown-item" href="#" onclick="deleteSelectedCustomers()">🗑 चुने हुए ग्राहक हटाएं</a></li>  
           <li><a class="dropdown-item" href="#" onclick="openAddCustomer()">➕ नया ग्राहक जोड़ें</a></li>  
           <li><a class="dropdown-item" href="#" onclick="document.getElementById('excelUpload').click()">📤 Excel डेटा अपलोड</a></li>  
-          <li><a class="dropdown-item" href="#" onclick="printCustomers()">🖨 ग्राहक सूची PRINT</a></li>  
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item fw-bold text-primary" href="#" onclick="printCustomers('all')">🖨 Print: सभी ग्राहक (All List)</a></li>  
+          <li><a class="dropdown-item fw-bold text-danger" href="#" onclick="printCustomers('pending')">🖨 Print: ⏳ पेंडिंग हिसाब List</a></li>  
+          <li><a class="dropdown-item fw-bold text-success" href="#" onclick="printCustomers('cleared')">🖨 Print: ✅ क्लियर / नया चालू List</a></li>  
+          <li><hr class="dropdown-divider"></li>
           <li><a class="dropdown-item" href="#" onclick="openChangePass()">🔐 पासवर्ड बदलें</a></li>  
         </ul>  
       </div>
@@ -1768,14 +1772,12 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
 
     // CASE 1: Latest season is a NEW SEASON (Sep/Nov/Dec 2026+ or marked "नया") OR has 0 entries
     if (hasCustomSeason && (isNewSeason || stats.hisabCount === 0)) {
-        // No debit/credit yet OR balance is 0 -> Show "हिसाब क्लियर"
         if (stats.hisabCount === 0 || Math.abs(activeBal) < 0.5 || isLatestMarkedCleared || stats.hasCloseEntry) {
             return {
                 code: "cleared",
                 badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर</span>`
             };
         } else {
-            // New season has active debit/credit balance -> Show "नया हिसाब" with amount
             let dirText = activeBal > 0 ? "देना" : "जमा";
             return {
                 code: "cleared",
@@ -1808,6 +1810,7 @@ let isRenderingCustomers = false;
 function loadCustomers(callback){
   if (customerRef) { customerRef.off(); customerRef = null; }
   customerRef = db.ref("customers");
+  isRenderingCustomers = false;
   
   customerRef.on("value", async snap => {
       if (isRenderingCustomers) return;
@@ -1897,7 +1900,8 @@ function loadCustomers(callback){
                 </tr>`;
               });
 
-              customerTable.innerHTML = rowsHtml;
+              const tbodyEl = document.getElementById("customerTable");
+              if (tbodyEl) tbodyEl.innerHTML = rowsHtml;
               document.getElementById("customerCount").innerText = snap.numChildren();
               updateClearBtnVisibility("searchBox", "btnClearMainSearch");
               filterCustomers();
@@ -3001,17 +3005,33 @@ function exportLedgerToExcel() {
 document.getElementById("villageFilter").addEventListener("change", () => filterCustomers());  
   
 function filterCustomers() {  
-    let search = searchBox.value.replace(/\s+/g, " ").toLowerCase().trim(); 
-    let village = villageFilter.value;  
-    [...customerTable.rows].forEach(r => {  
-        let name = r.cells[1].innerText.replace(/\s+/g, " ").toLowerCase(); 
-        let vill = r.cells[3].innerText;  
+    let search = (document.getElementById("searchBox").value || "").replace(/\s+/g, " ").toLowerCase().trim(); 
+    let village = (document.getElementById("villageFilter").value || "").trim();  
+    const tbodyEl = document.getElementById("customerTable");
+    if (!tbodyEl) return;
+
+    let visibleRows = 0;
+    const rows = tbodyEl.querySelectorAll("tr");
+    rows.forEach(r => {  
+        let name = (r.cells[1] ? r.cells[1].innerText : "").replace(/\s+/g, " ").toLowerCase(); 
+        let vill = (r.cells[3] ? r.cells[3].innerText : "").trim();  
         let isFav = r.getAttribute("data-fav") === "1";
-        let rowStatus = r.getAttribute("data-status") || "empty";
-        let statusOk = (hisabStatusFilterMode === 'all') || (rowStatus === hisabStatusFilterMode);
+        let rowStatus = (r.getAttribute("data-status") || "empty").trim();
+
+        let statusOk = true;
+        if (hisabStatusFilterMode === "pending") {
+            statusOk = (rowStatus === "pending");
+        } else if (hisabStatusFilterMode === "cleared") {
+            statusOk = (rowStatus === "cleared");
+        }
+
         let ok = (search === "" || name.includes(search)) && (village === "" || village === vill) && (!showOnlyFavorites || isFav) && statusOk;  
         r.style.display = ok ? "" : "none";  
+        if (ok) visibleRows++;
     });  
+
+    const visEl = document.getElementById("visibleCustomerCount");
+    if (visEl) visEl.innerText = visibleRows;
 }  
   
 function openAddCustomer() { 
@@ -3057,7 +3077,11 @@ function deleteSelectedCustomers() {
     selected.forEach(id => { db.ref("customers/" + id).remove(); db.ref("ledgers/" + id).remove(); db.ref("accounts/" + id).remove(); });  
 }  
   
-function printCustomers() {  
+function printCustomers(forcedMode) {  
+    if (forcedMode && ["all", "pending", "cleared"].includes(forcedMode)) {
+        setHisabStatusFilter(forcedMode);
+    }
+
     let origTable = document.getElementById("customerTableMain");
     let table = origTable.cloneNode(true);  
 
@@ -3074,8 +3098,8 @@ function printCustomers() {
 
     table.querySelectorAll('.action-col, .check-col, .fav-star-btn').forEach(el => el.remove());  
 
-    let reportTitle = "ग्राहक सूची";
-    let fileSuffix = "Customer_List";
+    let reportTitle = "ग्राहक सूची (सभी खाते)";
+    let fileSuffix = "All_Customer_List";
     if (hisabStatusFilterMode === "pending") {
         reportTitle = "⏳ पेंडिंग हिसाब ग्राहक सूची";
         fileSuffix = "Pending_Hisab_List";
