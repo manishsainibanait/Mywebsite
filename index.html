@@ -413,8 +413,15 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
     background-color: #f0f0f0 !important;
     font-weight: bold !important;
   }
-  .action-col, th.check-col, td.check-col, .hisab-status-badge {
+  .action-col, th.check-col, td.check-col {
     display: none !important;
+  }
+  .hisab-status-badge {
+    display: inline-block !important;
+    border: 1px solid #000 !important;
+    color: #000 !important;
+    background: #f5f5f5 !important;
+    font-size: 8.5pt !important;
   }
 }  
   
@@ -1273,8 +1280,9 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
 
 <div id="closeHisabPopup" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);justify-content:center;align-items:center;z-index:999999;">
   <div style="background:white;padding:20px;border-radius:12px;width:90%;max-width:350px;">
-    <h4 class="text-center mb-3">🔒 हिसाब बंद</h4>
-    <input id="closeAmount" type="number" inputmode="numeric" class="form-control mb-3" placeholder="राशि लिखें">
+    <h4 class="text-center mb-2">🔒 हिसाब बंद</h4>
+    <div class="small text-muted text-center mb-2">पूरा हिसाब 0.00 Clear करने के लिए <b>0</b> या <b>00</b> लिखें</div>
+    <input id="closeAmount" type="number" inputmode="numeric" class="form-control mb-3" placeholder="00 (पूरा Clear) या राशि लिखें">
     <button class="btn btn-success w-100 mb-2" onclick="saveCloseHisab()">✔ Save</button>
     <button class="btn btn-danger w-100" onclick="document.getElementById('closeHisabPopup').style.display='none'">❌ Cancel</button>
   </div>
@@ -1698,6 +1706,37 @@ function calculateSeasonTotalsFromEntries(entriesObj) {
     };
 }
 
+function isSeasonConsideredNew(accName, accId) {
+    if (!accId || accId === 'default') return false;
+    let name = (accName || "").toLowerCase().trim();
+    if (name.includes("नया") || name.includes("new")) return true;
+
+    let monthMap = {
+        jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+        jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+    };
+
+    let numMatch = name.match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+    if (numMatch) {
+        let m = parseInt(numMatch[2], 10);
+        let y = parseInt(numMatch[3], 10);
+        if (y < 100) y += 2000;
+        if (y > 2026 || (y === 2026 && m >= 9)) return true;
+        return false;
+    }
+
+    let txtMatch = name.match(/(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{2,4})/);
+    if (txtMatch) {
+        let m = monthMap[txtMatch[2]];
+        let y = parseInt(txtMatch[3], 10);
+        if (y < 100) y += 2000;
+        if (y > 2026 || (y === 2026 && m >= 9)) return true;
+        return false;
+    }
+
+    return true;
+}
+
 function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
     let custAccounts = accountsMap[cid] || {};
     let custLedgers = ledgersMap[cid] || {};
@@ -1712,8 +1751,8 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
     customKeys.sort();
 
     let hasDefault = !!(custAccounts['default'] || custLedgers['default']);
-    let hasNewSeason = customKeys.length > 0;
-    let latestAccId = hasNewSeason ? customKeys[customKeys.length - 1] : (hasDefault ? 'default' : null);
+    let hasCustomSeason = customKeys.length > 0;
+    let latestAccId = hasCustomSeason ? customKeys[customKeys.length - 1] : (hasDefault ? 'default' : null);
 
     if (!latestAccId) {
         return { code: "empty", badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>` };
@@ -1724,25 +1763,36 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
     let isLatestMarkedCleared = !!(custAccounts[latestAccId] && custAccounts[latestAccId].isCleared);
 
     let activeBal = stats.hisabOnlyBalance;
-    let sName = (hasNewSeason && latestAccName) ? ` (${latestAccName})` : "";
+    let isNewSeason = isSeasonConsideredNew(latestAccName, latestAccId);
+    let sName = (hasCustomSeason && latestAccName) ? ` (${latestAccName})` : "";
 
-    // 1. Latest season created and currently has 0 entries (cleared & fresh season started)
-    if (hasNewSeason && stats.hisabCount === 0) {
-        return {
-            code: "cleared",
-            badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ नया हिसाब चालू${sName}</span>`
-        };
+    // CASE 1: Latest season is a NEW SEASON (Sep/Nov/Dec 2026+ or marked "नया") OR has 0 entries
+    if (hasCustomSeason && (isNewSeason || stats.hisabCount === 0)) {
+        // No debit/credit yet OR balance is 0 -> Show "हिसाब क्लियर"
+        if (stats.hisabCount === 0 || Math.abs(activeBal) < 0.5 || isLatestMarkedCleared || stats.hasCloseEntry) {
+            return {
+                code: "cleared",
+                badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर</span>`
+            };
+        } else {
+            // New season has active debit/credit balance -> Show "नया हिसाब" with amount
+            let dirText = activeBal > 0 ? "देना" : "जमा";
+            return {
+                code: "cleared",
+                badgeHtml: `<span class="hisab-status-badge status-cleared-new">🆕 नया हिसाब${sName}<br>₹${Math.round(Math.abs(activeBal))} (${dirText})</span>`
+            };
+        }
     }
 
-    // 2. Latest season closed / cleared (balance 0)
+    // CASE 2: Old / July season closed or cleared (balance 0)
     if (stats.hisabCount > 0 && Math.abs(activeBal) < 0.5 && (stats.hasCloseEntry || isLatestMarkedCleared || (stats.totalC + stats.totalD) > 0)) {
         return {
             code: "cleared",
-            badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर${sName}</span>`
+            badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर</span>`
         };
     }
 
-    // 3. Latest season has pending balance -> PENDING
+    // CASE 3: Old / July season has pending balance -> PENDING
     if (stats.hisabCount > 0 && Math.abs(activeBal) >= 0.5) {
         let dirText = activeBal > 0 ? "देना" : "जमा";
         return {
@@ -2492,8 +2542,9 @@ function loadLedger(sessionToken){
 
       generateFasalSummary(allFasal);  
 
-      /* ===== ONE-TIME AUTO-SEASON ONLY WHEN USER EXPLICITLY CLOSES HISAB ===== */
-      if (window.justClosedHisab && entries.length > 0 && Math.abs(balance) < 0.5) {
+      /* ===== ONE-TIME AUTO-SEASON WHEN HISAB IS CLEARED (INCLUDING 0 / 00 CLOSE) ===== */
+      let rawStats = calculateSeasonTotalsFromEntries(snap.val() || {});
+      if (window.justClosedHisab && rawStats.hisabCount > 0 && Math.abs(rawStats.hisabOnlyBalance) < 0.5) {
           window.justClosedHisab = false; 
           const closingCid = targetCid;
           const closingAccId = targetAccId;
@@ -2520,7 +2571,7 @@ function loadLedger(sessionToken){
                       if (currentCustomerId === closingCid) {
                           switchAccount(newAccSnap.key);
                       }
-                      alert("⚖️ हिसाब CLEAR (0) हो गया है! एक नया सीज़न चालू कर दिया गया है।");
+                      alert("⚖️ हिसाब CLEAR (0.00) हो गया है! एक नया सीज़न चालू कर दिया गया है।");
                   }).catch(() => {
                       window.isAutoCreatingAccount = false;
                   });
@@ -3007,10 +3058,45 @@ function deleteSelectedCustomers() {
 }  
   
 function printCustomers() {  
-    let table = document.getElementById("customerTableMain").cloneNode(true);  
-    table.querySelectorAll('.action-col, .check-col, .fav-star-btn, .hisab-status-badge').forEach(el => el.remove());  
-    window.currentPrintCustName = "Customer_List";
-    let html = `<div style="text-align:center;font-size:18px;font-weight:bold;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;">ग्राहक सूची</div>${table.outerHTML}`;  
+    let origTable = document.getElementById("customerTableMain");
+    let table = origTable.cloneNode(true);  
+
+    let origRows = origTable.querySelectorAll("tbody tr");
+    let cloneRows = table.querySelectorAll("tbody tr");
+    let visibleCount = 0;
+    origRows.forEach((tr, idx) => {
+        if (tr.style.display === "none") {
+            if (cloneRows[idx]) cloneRows[idx].remove();
+        } else {
+            visibleCount++;
+        }
+    });
+
+    table.querySelectorAll('.action-col, .check-col, .fav-star-btn').forEach(el => el.remove());  
+
+    let reportTitle = "ग्राहक सूची";
+    let fileSuffix = "Customer_List";
+    if (hisabStatusFilterMode === "pending") {
+        reportTitle = "⏳ पेंडिंग हिसाब ग्राहक सूची";
+        fileSuffix = "Pending_Hisab_List";
+    } else if (hisabStatusFilterMode === "cleared") {
+        reportTitle = "✅ क्लियर / नया चालू ग्राहक सूची";
+        fileSuffix = "Clear_New_Hisab_List";
+    }
+
+    let villVal = document.getElementById("villageFilter") ? document.getElementById("villageFilter").value : "";
+    let subFilters = [];
+    if (villVal) subFilters.push(`गाँव: ${villVal}`);
+    subFilters.push(`कुल ग्राहक: ${visibleCount}`);
+
+    window.currentPrintCustName = fileSuffix;
+    let html = `
+      <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;">
+        <div style="font-size:18px;font-weight:bold;">${reportTitle}</div>
+        <div style="font-size:12px;font-weight:700;margin-top:2px;">${subFilters.join("  |  ")}</div>
+      </div>
+      ${table.outerHTML}
+    `;  
     openPrintPreviewManual(html);  
 }  
   
@@ -3467,7 +3553,7 @@ function generateAccountWiseSummary() {
 
           if (entry.isFasal) {
             totalFNet += +entry.netFasal || 0;
-            return; // Exclude fasal from Without-Fasal Khatawar balance
+            return;
           }
           
           hasValidEntries = true;
@@ -3527,7 +3613,6 @@ function generateAccountWiseSummary() {
       if ((from || to) && !hasValidEntries) return;
 
       let totalI = totalIDebit - totalICredit;
-      // WITHOUT FASAL BALANCE (Matches Customer List & Ledger "केवल हिसाब")
       let ledgerNetBalance = (totalD + totalIDebit) - (totalC + totalICredit);
       let bankNetBalance = bankDbVal - bankCr;
       let kharchNetBalance = kharchDbVal - kharchCr;
@@ -3731,12 +3816,57 @@ ${(r.name || "")
 function openAiMatcherCard() { showCard("aiMatcherCard"); }
 function calculateAiMatchedTotal() { alert("AI Matcher Ready"); }
 
-function closeHisab(){ document.getElementById("closeHisabPopup").style.display = "flex"; document.getElementById("closeAmount").value = ""; }
-function saveCloseHisab(){  
-  let amount = document.getElementById("closeAmount").value.trim(); if(amount === "" || isNaN(amount)) return alert("सही राशि लिखें!");  
-  window.justClosedHisab = true; 
-  db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId).push({ startDate: new Date().toISOString().split("T")[0], endDate: "", credit: Number(amount), debit: 0, interest: 0, days: 0, interestAmount: 0, note: "🔒 हिसाब बंद", isCloseEntry:true });  
-  document.getElementById("closeHisabPopup").style.display = "none"; alert("✔ हिसाब बंद हो गया");  
+function closeHisab(){ 
+  document.getElementById("closeHisabPopup").style.display = "flex"; 
+  document.getElementById("closeAmount").value = ""; 
+  setTimeout(() => document.getElementById("closeAmount").focus(), 100);
+}
+
+async function saveCloseHisab(){  
+  if (!currentCustomerId || !currentAccountId) return;
+  let rawVal = document.getElementById("closeAmount").value.trim(); 
+  if(rawVal === "" || isNaN(rawVal)) return alert("सही राशि लिखें (पूरा हिसाब साफ करने के लिए 0 या 00 लिखें)!");  
+  
+  let enteredAmt = Number(rawVal);
+  let todayStr = new Date().toISOString().split("T")[0];
+
+  if (enteredAmt === 0) {
+    const snap = await db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId).once("value");
+    const stats = calculateSeasonTotalsFromEntries(snap.val() || {});
+    let remBal = stats.hisabOnlyBalance;
+
+    let closeEntry = {
+      startDate: todayStr,
+      endDate: "",
+      credit: remBal > 0 ? Number(remBal.toFixed(2)) : 0,
+      debit: remBal < 0 ? Number(Math.abs(remBal).toFixed(2)) : 0,
+      interest: 0,
+      days: 0,
+      interestAmount: 0,
+      note: "🔒 हिसाब बंद (00 Clear)",
+      isCloseEntry: true
+    };
+
+    window.justClosedHisab = true;
+    await db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId).push(closeEntry);
+    document.getElementById("closeHisabPopup").style.display = "none";
+    alert("✔ हिसाब 00 Clear हो गया!");
+  } else {
+    window.justClosedHisab = true; 
+    await db.ref("ledgers/" + currentCustomerId + "/" + currentAccountId).push({ 
+      startDate: todayStr, 
+      endDate: "", 
+      credit: enteredAmt, 
+      debit: 0, 
+      interest: 0, 
+      days: 0, 
+      interestAmount: 0, 
+      note: "🔒 हिसाब बंद", 
+      isCloseEntry:true 
+    });  
+    document.getElementById("closeHisabPopup").style.display = "none"; 
+    alert("✔ हिसाब बंद हो गया");  
+  }
 }  
 
 ["tDate","tEndDate","tDebit","tCredit","tInterest","tManualInterestAmount"].forEach(id=>{
