@@ -296,7 +296,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
   border: 1px solid #cbd5e1;
 }
   
-#popupOverlay, #fasalPopupOverlay, #villagePopup, #changePassPopup, #accountPopupOverlay, #transactionPopupOverlay, #editCustomerLedgerModal {  
+#popupOverlay, #fasalPopupOverlay, #villagePopup, #changePassPopup, #accountPopupOverlay, #transactionPopupOverlay, #editCustomerLedgerModal, #printCustomerSelectPopup {  
     position: fixed; top: 0; left: 0; width: 100%; height: 100%;  
     background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);  
     display: none; justify-content: center; align-items: center; z-index: 100000;  
@@ -309,6 +309,46 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
     max-height: 92vh;
     overflow-y: auto;
 }  
+
+/* ===== UNIFIED PRINT SELECTOR POPUP STYLES ===== */
+.print-opt-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  background: #f8fafc;
+  transition: all 0.15s ease;
+}
+.print-opt-card:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.print-opt-card.selected-opt {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+}
+.print-opt-card input[type="radio"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #2563eb;
+  flex-shrink: 0;
+}
+.print-opt-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: #1e293b;
+}
+.print-opt-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
 
 /* ===== CLEAN PRINT PREVIEW & PRINT MEDIA ===== */
 #printPreviewBox {
@@ -349,7 +389,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
 
 #printContent {
   width: 100%;
-  min-width: 680px;
+  min-width: 720px;
   margin: 0 auto;
   background: #ffffff;
   color: #000000;
@@ -366,7 +406,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
     height: auto !important;
     overflow: visible !important;
   }
-  #appContent, #loginScreen, #forgotBox, #changePassPopup, #editCustomerLedgerModal, #combinedViewCard, #advancedReportCard, #aiMatcherCard, #transactionPopupOverlay, #fasalPopupOverlay, #accountPopupOverlay, #mandiAppProViewCard, #closeHisabPopup, #villagePopup, #fasalManagerPopup {
+  #appContent, #loginScreen, #forgotBox, #changePassPopup, #editCustomerLedgerModal, #combinedViewCard, #advancedReportCard, #aiMatcherCard, #transactionPopupOverlay, #fasalPopupOverlay, #accountPopupOverlay, #mandiAppProViewCard, #closeHisabPopup, #villagePopup, #fasalManagerPopup, #printCustomerSelectPopup {
     display: none !important;
   }
   #printPreviewBox {
@@ -404,10 +444,10 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
   th, td {
     border: 1px solid #000000 !important;
     padding: 5px 4px !important;
-    text-align: center !important;
-    font-size: 10pt !important;
+    font-size: 9.5pt !important;
     color: #000000 !important;
     background: #ffffff !important;
+    position: static !important;
   }
   th {
     background-color: #f0f0f0 !important;
@@ -751,9 +791,7 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
           <li><a class="dropdown-item" href="#" onclick="openAddCustomer()">➕ नया ग्राहक जोड़ें</a></li>  
           <li><a class="dropdown-item" href="#" onclick="document.getElementById('excelUpload').click()">📤 Excel डेटा अपलोड</a></li>  
           <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item fw-bold text-primary" href="#" onclick="printCustomers('all')">🖨 Print: सभी ग्राहक (All List)</a></li>  
-          <li><a class="dropdown-item fw-bold text-danger" href="#" onclick="printCustomers('pending')">🖨 Print: ⏳ पेंडिंग हिसाब List</a></li>  
-          <li><a class="dropdown-item fw-bold text-success" href="#" onclick="printCustomers('cleared')">🖨 Print: ✅ क्लियर / नया चालू List</a></li>  
+          <li><a class="dropdown-item fw-bold text-primary" href="#" onclick="openPrintCustomerModal()">🖨 ग्राहक सूची प्रिंट (All / Pending / Clear)</a></li>
           <li><hr class="dropdown-divider"></li>
           <li><a class="dropdown-item" href="#" onclick="openChangePass()">🔐 पासवर्ड बदलें</a></li>  
         </ul>  
@@ -1292,6 +1330,66 @@ tr.is-fav-row td { background-color: #fffbeb !important; }
   </div>
 </div>
 
+<!-- UNIFIED CUSTOMER PRINT SELECTOR POPUP -->
+<div id="printCustomerSelectPopup">
+  <div id="popupBox">
+    <h5 class="text-center mb-1 fw-bold text-primary">🖨 ग्राहक सूची प्रिंट चुनें</h5>
+    <div class="text-center small text-muted fw-bold mb-3">जिस लिस्ट पर OK करेंगे वही Amount Summary के साथ Print होगी</div>
+
+    <label class="print-opt-card selected-opt" id="printOptCard_all" onclick="selectPrintOptionCard('all')">
+      <div class="d-flex align-items-center gap-2">
+        <input type="radio" name="printListType" id="printRadio_all" value="all" checked>
+        <div>
+          <div class="print-opt-title text-primary">📋 सभी ग्राहक (All List)</div>
+          <div class="print-opt-sub" id="printOptSub_all">सभी खाते + कुल हिसाब सारांश</div>
+        </div>
+      </div>
+      <span class="badge bg-primary" id="printCountBadge_all">0</span>
+    </label>
+
+    <label class="print-opt-card" id="printOptCard_pending" onclick="selectPrintOptionCard('pending')">
+      <div class="d-flex align-items-center gap-2">
+        <input type="radio" name="printListType" id="printRadio_pending" value="pending">
+        <div>
+          <div class="print-opt-title text-danger">⏳ पेंडिंग हिसाब List</div>
+          <div class="print-opt-sub" id="printOptSub_pending">केवल बकाया / पेंडिंग खाते + टोटल</div>
+        </div>
+      </div>
+      <span class="badge bg-danger" id="printCountBadge_pending">0</span>
+    </label>
+
+    <label class="print-opt-card" id="printOptCard_cleared" onclick="selectPrintOptionCard('cleared')">
+      <div class="d-flex align-items-center gap-2">
+        <input type="radio" name="printListType" id="printRadio_cleared" value="cleared">
+        <div>
+          <div class="print-opt-title text-success">✅ क्लियर / नया चालू List</div>
+          <div class="print-opt-sub" id="printOptSub_cleared">क्लियर व नए सीज़न के खाते + टोटल</div>
+        </div>
+      </div>
+      <span class="badge bg-success" id="printCountBadge_cleared">0</span>
+    </label>
+
+    <!-- AMOUNT FILTER: ALL / ONLY DENA / ONLY JAMA -->
+    <div class="mb-3 mt-2 p-2 border rounded bg-light">
+      <div class="small fw-bold text-dark mb-2 text-center">💰 राशि फ़िल्टर (देना / जमा चुनें):</div>
+      <div class="btn-group w-100" role="group">
+        <input type="radio" class="btn-check" name="printAmtFilter" id="printAmt_all" value="all" checked>
+        <label class="btn btn-sm btn-outline-primary fw-bold" for="printAmt_all">सभी</label>
+
+        <input type="radio" class="btn-check" name="printAmtFilter" id="printAmt_dena" value="dena">
+        <label class="btn btn-sm btn-outline-danger fw-bold" for="printAmt_dena">🔴 केवल देना</label>
+
+        <input type="radio" class="btn-check" name="printAmtFilter" id="printAmt_jama" value="jama">
+        <label class="btn btn-sm btn-outline-success fw-bold" for="printAmt_jama">🟢 केवल जमा</label>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-primary w-100 mb-2 btn-lg fw-bold" style="background:linear-gradient(135deg,#2563eb,#1e3a8a);" onclick="confirmPrintSelectedList()">✔ OK — प्रिंट प्रीव्यू देखें</button>
+    <button type="button" class="btn btn-secondary w-100" onclick="closePrintCustomerModal()">❌ रद्द करें</button>
+  </div>
+</div>
+
+<!-- ================= PART 1 END — ISKE NEECHE PART 2 PASTE KAREIN ================= -->
 <script>  
 let globalFirstAppNames = new Set();
 let allCustomersSuggestionList = [];
@@ -1759,7 +1857,13 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
     let latestAccId = hasCustomSeason ? customKeys[customKeys.length - 1] : (hasDefault ? 'default' : null);
 
     if (!latestAccId) {
-        return { code: "empty", badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>` };
+        return {
+            code: "empty",
+            amount: 0,
+            dir: "",
+            statusText: "खाली खाता",
+            badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>`
+        };
     }
 
     let latestAccName = (custAccounts[latestAccId] && custAccounts[latestAccId].name) ? custAccounts[latestAccId].name : "";
@@ -1775,12 +1879,18 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
         if (stats.hisabCount === 0 || Math.abs(activeBal) < 0.5 || isLatestMarkedCleared || stats.hasCloseEntry) {
             return {
                 code: "cleared",
+                amount: 0,
+                dir: "",
+                statusText: "हिसाब क्लियर",
                 badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर</span>`
             };
         } else {
             let dirText = activeBal > 0 ? "देना" : "जमा";
             return {
                 code: "cleared",
+                amount: Math.round(activeBal),
+                dir: dirText,
+                statusText: `नया हिसाब${sName}`,
                 badgeHtml: `<span class="hisab-status-badge status-cleared-new">🆕 नया हिसाब${sName}<br>₹${Math.round(Math.abs(activeBal))} (${dirText})</span>`
             };
         }
@@ -1790,6 +1900,9 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
     if (stats.hisabCount > 0 && Math.abs(activeBal) < 0.5 && (stats.hasCloseEntry || isLatestMarkedCleared || (stats.totalC + stats.totalD) > 0)) {
         return {
             code: "cleared",
+            amount: 0,
+            dir: "",
+            statusText: "हिसाब क्लियर",
             badgeHtml: `<span class="hisab-status-badge status-cleared-new">✅ हिसाब क्लियर</span>`
         };
     }
@@ -1799,11 +1912,20 @@ function computeCustomerHisabStatus(cid, accountsMap, ledgersMap) {
         let dirText = activeBal > 0 ? "देना" : "जमा";
         return {
             code: "pending",
+            amount: Math.round(activeBal),
+            dir: dirText,
+            statusText: "पेंडिंग हिसाब",
             badgeHtml: `<span class="hisab-status-badge status-pending-amt">⏳ पेंडिंग: ₹${Math.round(Math.abs(activeBal))} (${dirText})</span>`
         };
     }
 
-    return { code: "empty", badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>` };
+    return {
+        code: "empty",
+        amount: 0,
+        dir: "",
+        statusText: "खाली खाता",
+        badgeHtml: `<span class="hisab-status-badge status-empty-acc">⚪ खाली खाता</span>`
+    };
 }
 
 let isRenderingCustomers = false;
@@ -1825,88 +1947,118 @@ function loadCustomers(callback){
           const allLedgersMap = ledSnap.val() || {};
 
           requestAnimationFrame(() => {
-              globalFirstAppNames.clear();
-              allCustomersSuggestionList = [];
-              let tempArray = [];
+              try {
+                  globalFirstAppNames.clear();
+                  allCustomersSuggestionList = [];
+                  let tempArray = [];
 
-              snap.forEach(c => {
-                let d = c.val();
-                let id = c.key;
-                if (!d) return;
-                tempArray.push({ id, d });
-              });
+                  snap.forEach(c => {
+                    let d = c.val();
+                    let id = c.key;
+                    if (!d) return;
+                    tempArray.push({ id, d });
+                  });
 
-              tempArray.sort((a, b) => {
-                  let favA = !!a.d.isFavorite ? 1 : 0;
-                  let favB = !!b.d.isFavorite ? 1 : 0;
-                  if (favA !== favB) return favB - favA;
-                  let nameA = (a.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
-                  let nameB = (b.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
-                  return nameA.localeCompare(nameB, 'hi');
-              });
+                  tempArray.sort((a, b) => {
+                      let favA = !!a.d.isFavorite ? 1 : 0;
+                      let favB = !!b.d.isFavorite ? 1 : 0;
+                      if (favA !== favB) return favB - favA;
+                      let nameA = String(a.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
+                      let nameB = String(b.d.name || "").replace(/\s+\d+$/, "").trim().toLowerCase();
+                      return nameA.localeCompare(nameB, 'hi');
+                  });
 
-              let rowsHtml = "";
-              tempArray.forEach(item => {
-                let d = item.d;
-                let id = item.id;
-                let isFav = !!d.isFavorite;
-                let cleanName = (d.name || "").replace(/\s+\d+$/, "").replace(/\s+/g," ").trim();
-                let rnVal = String(d.rn || ((d.name || "").match(/\d+$/) || [""])[0] || "");
-                if(d.name) { globalFirstAppNames.add(d.name.trim().toLowerCase()); }
+                  let rowsHtml = "";
+                  tempArray.forEach(item => {
+                    let d = item.d;
+                    let id = item.id;
+                    let isFav = !!d.isFavorite;
+                    let rawName = String(d.name || "");
+                    let cleanName = rawName.replace(/\s+\d+$/, "").replace(/\s+/g," ").trim();
+                    let rnVal = String(d.rn ?? (rawName.match(/\d+$/) || [""])[0] ?? "");
+                    if(rawName) { globalFirstAppNames.add(rawName.trim().toLowerCase()); }
 
-                let statusInfo = computeCustomerHisabStatus(id, allAccountsMap, allLedgersMap);
+                    let statusInfo = computeCustomerHisabStatus(id, allAccountsMap, allLedgersMap);
 
-                if (cleanName) {
-                    allCustomersSuggestionList.push({
-                        id: id,
-                        name: cleanName,
-                        father: (d.father || "").trim(),
-                        village: (d.village || "").trim(),
-                        rn: rnVal,
-                        isFav: isFav
-                    });
-                }
+                    let fatherStr = String(d.father || "").trim();
+                    let villageStr = String(d.village || "").trim();
+                    let phoneStr = String(d.phone || "").trim();
+                    let aadharStr = String(d.aadhar || "").trim();
 
-                let formattedName = cleanName
-                    .split(" ")
-                    .map((w,i,arr)=>{
-                       if(i%2===0 && arr[i+1]) return w + "<br>" + arr[i+1];
-                       if(i%2===0) return w;
-                       return "";
-                    })
-                    .join(" ");
+                    if (cleanName) {
+                        allCustomersSuggestionList.push({
+                            id: id,
+                            name: cleanName,
+                            father: fatherStr,
+                            village: villageStr,
+                            rn: rnVal,
+                            isFav: isFav
+                        });
+                    }
 
-                rowsHtml += `
-                <tr data-fav="${isFav ? '1' : '0'}" data-status="${statusInfo.code}" class="${isFav ? 'is-fav-row' : ''}">
-                  <td class="check-col">
-                    <input value="${id}" class="customerCheckbox" type="checkbox">
-                  </td>
-                  <td class="name-col">
-                    <span class="fav-star-btn" onclick="toggleCustomerFavorite('${id}', ${isFav}); event.stopPropagation();">${isFav ? '⭐' : '☆'}</span>
-                    <span style="color:blue;cursor:pointer;font-weight:900" onclick="openLedger('${id}')">
-                      ${formattedName}
-                    </span>
-                    ${d.father ? `<span class="cust-father-sub">पुत्र: ${d.father}</span>` : ""}
-                    <div>${statusInfo.badgeHtml}</div>
-                  </td>
-                  <td class="reg-col">${rnVal}</td>
-                  <td>${d.village || ""}</td>
-                  <td>${d.phone || ""}</td>
-                  <td>${d.aadhar || ""}</td>
-                  <td class="action-col">
-                    <button class="btn btn-sm btn-primary" onclick="editCustomer('${id}')">✏️</button>
-                    <button class="btn btn-sm btn-danger" onclick="deleteCustomer('${id}')">🗑</button>
-                  </td>
-                </tr>`;
-              });
+                    let formattedName = cleanName
+                        .split(" ")
+                        .map((w,i,arr)=>{
+                           if(i%2===0 && arr[i+1]) return w + "<br>" + arr[i+1];
+                           if(i%2===0) return w;
+                           return "";
+                        })
+                        .join(" ");
 
-              const tbodyEl = document.getElementById("customerTable");
-              if (tbodyEl) tbodyEl.innerHTML = rowsHtml;
-              document.getElementById("customerCount").innerText = snap.numChildren();
-              updateClearBtnVisibility("searchBox", "btnClearMainSearch");
-              filterCustomers();
-              isRenderingCustomers = false;
-              if(callback) callback();
+                    let safeCleanName = cleanName.replace(/"/g, '&quot;');
+                    let safeFather = fatherStr.replace(/"/g, '&quot;');
+                    let safeVillage = villageStr.replace(/"/g, '&quot;');
+                    let safePhone = phoneStr.replace(/"/g, '&quot;');
+                    let safeAadhar = aadharStr.replace(/"/g, '&quot;');
+                    let safeRn = rnVal.replace(/"/g, '&quot;');
+                    let safeStatusTxt = String(statusInfo.statusText || "").replace(/"/g, '&quot;');
+
+                    rowsHtml += `
+                    <tr data-fav="${isFav ? '1' : '0'}"
+                        data-status="${statusInfo.code}"
+                        data-amt="${statusInfo.amount || 0}"
+                        data-dir="${statusInfo.dir || ''}"
+                        data-statustext="${safeStatusTxt}"
+                        data-cname="${safeCleanName}"
+                        data-cfather="${safeFather}"
+                        data-cvillage="${safeVillage}"
+                        data-cphone="${safePhone}"
+                        data-caadhar="${safeAadhar}"
+                        data-crn="${safeRn}"
+                        class="${isFav ? 'is-fav-row' : ''}">
+                      <td class="check-col">
+                        <input value="${id}" class="customerCheckbox" type="checkbox">
+                      </td>
+                      <td class="name-col">
+                        <span class="fav-star-btn" onclick="toggleCustomerFavorite('${id}', ${isFav}); event.stopPropagation();">${isFav ? '⭐' : '☆'}</span>
+                        <span style="color:blue;cursor:pointer;font-weight:900" onclick="openLedger('${id}')">
+                          ${formattedName}
+                        </span>
+                        ${fatherStr ? `<span class="cust-father-sub">पुत्र: ${fatherStr}</span>` : ""}
+                        <div>${statusInfo.badgeHtml}</div>
+                      </td>
+                      <td class="reg-col">${rnVal}</td>
+                      <td>${villageStr}</td>
+                      <td>${phoneStr}</td>
+                      <td>${aadharStr}</td>
+                      <td class="action-col">
+                        <button class="btn btn-sm btn-primary" onclick="editCustomer('${id}')">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteCustomer('${id}')">🗑</button>
+                      </td>
+                    </tr>`;
+                  });
+
+                  const tbodyEl = document.getElementById("customerTable");
+                  if (tbodyEl) tbodyEl.innerHTML = rowsHtml;
+                  document.getElementById("customerCount").innerText = snap.numChildren();
+                  updateClearBtnVisibility("searchBox", "btnClearMainSearch");
+                  filterCustomers();
+                  isRenderingCustomers = false;
+                  if(callback) callback();
+              } catch (innerErr) {
+                  isRenderingCustomers = false;
+                  console.error("Render error:", innerErr);
+              }
           });
       } catch (err) {
           isRenderingCustomers = false;
@@ -2481,7 +2633,7 @@ function loadLedger(sessionToken){
               <span class="text-danger fw-bold" style="font-size:14px;">₹${totalEffectiveDebit.toFixed(2)}</span>
             </div>
             <div class="col-4">
-              <small class="text-muted d-block fw-bold" style="font-size:14px;">शुद्ध शेष स्थिति</small>
+              <small class="text-muted d-block fw-bold" style="font-size:11px;">शुद्ध शेष स्थिति</small>
               <span class="${balance >= 0 ? 'text-danger' : 'text-success'} fw-bold" style="font-size:14px;">₹${Math.abs(balance).toFixed(2)} ${balance >= 0 ? '(देना)' : '(जमा)'}</span>
             </div>
           </div>
@@ -2769,7 +2921,7 @@ function openPrintPreviewManual(customHtml){
   scrollArea.scrollLeft = 0;
   scrollArea.scrollTop = 0;
 
-  let fitZoom = window.innerWidth < 700 ? Math.max(0.48, (window.innerWidth - 24) / 700) : 1;
+  let fitZoom = window.innerWidth < 740 ? Math.max(0.45, (window.innerWidth - 24) / 730) : 1;
   fitZoom = Number(fitZoom.toFixed(2));
   document.getElementById("zoomRange").value = fitZoom; 
   setZoom(fitZoom);
@@ -3076,29 +3228,144 @@ function deleteSelectedCustomers() {
     if (!confirm("चुने हुए ग्राहक हटाऊँ?")) return;  
     selected.forEach(id => { db.ref("customers/" + id).remove(); db.ref("ledgers/" + id).remove(); db.ref("accounts/" + id).remove(); });  
 }  
-  
-function printCustomers(forcedMode) {  
+
+/* ===== UNIFIED CUSTOMER PRINT SELECTOR MODAL + CLEAN PRINT WITH TOTAL SUMMARY & DENA/JAMA FILTER ===== */
+function openPrintCustomerModal() {
+    const menuList = document.getElementById("mainMenuDropdownList");
+    const menuBtn = document.getElementById("mainMenuToggleBtn");
+    if (menuList) menuList.classList.remove("show");
+    if (menuBtn) menuBtn.classList.remove("show");
+
+    let search = (document.getElementById("searchBox").value || "").replace(/\s+/g, " ").toLowerCase().trim();
+    let village = (document.getElementById("villageFilter").value || "").trim();
+    const rows = document.querySelectorAll("#customerTable tr");
+
+    let cntAll = 0, cntPend = 0, cntClr = 0;
+    rows.forEach(r => {
+        let name = (r.cells[1] ? r.cells[1].innerText : "").replace(/\s+/g, " ").toLowerCase();
+        let vill = (r.cells[3] ? r.cells[3].innerText : "").trim();
+        let isFav = r.getAttribute("data-fav") === "1";
+        let st = (r.getAttribute("data-status") || "empty").trim();
+
+        let baseOk = (search === "" || name.includes(search)) && (village === "" || village === vill) && (!showOnlyFavorites || isFav);
+        if (!baseOk) return;
+        cntAll++;
+        if (st === "pending") cntPend++;
+        if (st === "cleared") cntClr++;
+    });
+
+    document.getElementById("printCountBadge_all").innerText = cntAll;
+    document.getElementById("printCountBadge_pending").innerText = cntPend;
+    document.getElementById("printCountBadge_cleared").innerText = cntClr;
+
+    selectPrintOptionCard(hisabStatusFilterMode || "all");
+    document.getElementById("printCustomerSelectPopup").style.display = "flex";
+}
+
+function selectPrintOptionCard(mode) {
+    ["all", "pending", "cleared"].forEach(m => {
+        const card = document.getElementById("printOptCard_" + m);
+        const radio = document.getElementById("printRadio_" + m);
+        if (card) card.classList.toggle("selected-opt", m === mode);
+        if (radio) radio.checked = (m === mode);
+    });
+}
+
+function closePrintCustomerModal() {
+    document.getElementById("printCustomerSelectPopup").style.display = "none";
+}
+
+function confirmPrintSelectedList() {
+    const checked = document.querySelector('input[name="printListType"]:checked');
+    const selectedMode = checked ? checked.value : "all";
+    const amtChecked = document.querySelector('input[name="printAmtFilter"]:checked');
+    const amtMode = amtChecked ? amtChecked.value : "all";
+    closePrintCustomerModal();
+    printCustomers(selectedMode, amtMode);
+}
+
+function printCustomers(forcedMode, amtFilterMode = "all") {  
     if (forcedMode && ["all", "pending", "cleared"].includes(forcedMode)) {
         setHisabStatusFilter(forcedMode);
     }
 
-    let origTable = document.getElementById("customerTableMain");
-    let table = origTable.cloneNode(true);  
-
-    let origRows = origTable.querySelectorAll("tbody tr");
-    let cloneRows = table.querySelectorAll("tbody tr");
+    const origRows = document.querySelectorAll("#customerTable tr");
     let visibleCount = 0;
-    origRows.forEach((tr, idx) => {
-        if (tr.style.display === "none") {
-            if (cloneRows[idx]) cloneRows[idx].remove();
+    let totalDena = 0;
+    let totalJama = 0;
+    let denaCount = 0;
+    let jamaCount = 0;
+    let clearCount = 0;
+    let rowsHtml = "";
+
+    origRows.forEach(tr => {
+        if (tr.style.display === "none") return;
+
+        let amtVal = Number(tr.getAttribute("data-amt") || 0);
+
+        // Apply Dena / Jama filter
+        if (amtFilterMode === "dena" && amtVal <= 0) return;
+        if (amtFilterMode === "jama" && amtVal >= 0) return;
+
+        visibleCount++;
+
+        let cName = tr.getAttribute("data-cname") || "-";
+        let cFather = tr.getAttribute("data-cfather") || "";
+        let cVillage = tr.getAttribute("data-cvillage") || "-";
+        let cPhone = tr.getAttribute("data-cphone") || "-";
+        let cAadhar = tr.getAttribute("data-caadhar") || "-";
+        let cRn = tr.getAttribute("data-crn") || "-";
+        let stCode = tr.getAttribute("data-status") || "empty";
+        let stText = tr.getAttribute("data-statustext") || "";
+
+        if (amtVal > 0) {
+            totalDena += amtVal;
+            denaCount++;
+        } else if (amtVal < 0) {
+            totalJama += Math.abs(amtVal);
+            jamaCount++;
         } else {
-            visibleCount++;
+            clearCount++;
         }
+
+        let amtDisplay = `<span style="color:#15803d; font-weight:700;">₹0 (क्लियर)</span>`;
+        if (amtVal > 0) {
+            amtDisplay = `<span style="color:#b91c1c; font-weight:800;">₹${amtVal.toLocaleString('en-IN')}</span><br><small style="color:#b91c1c; font-weight:700;">(देना)</small>`;
+        } else if (amtVal < 0) {
+            amtDisplay = `<span style="color:#15803d; font-weight:800;">₹${Math.abs(amtVal).toLocaleString('en-IN')}</span><br><small style="color:#15803d; font-weight:700;">(जमा)</small>`;
+        } else if (stCode === "empty") {
+            amtDisplay = `<span style="color:#64748b; font-weight:600;">-</span>`;
+        }
+
+        let badgeStyle = stCode === "pending"
+            ? "background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;"
+            : (stCode === "cleared" ? "background:#dcfce7; color:#15803d; border:1px solid #86efac;" : "background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;");
+
+        let rowBg = visibleCount % 2 === 0 ? "#f8fafc" : "#ffffff";
+
+        rowsHtml += `
+        <tr style="background:${rowBg};">
+            <td style="border:1px solid #000; padding:6px 4px; text-align:center; font-weight:700; width:34px;">${visibleCount}</td>
+            <td style="border:1px solid #000; padding:6px 6px; text-align:left; vertical-align:middle;">
+                <div style="font-weight:800; font-size:12px; color:#1e3a8a; line-height:1.25;">${cName}</div>
+                ${cFather ? `<div style="font-size:10.5px; color:#475569; font-weight:600; margin-top:1px;">पुत्र: ${cFather}</div>` : ""}
+                <div style="margin-top:3px;">
+                    <span style="display:inline-block; font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:4px; ${badgeStyle}">${stText}</span>
+                </div>
+            </td>
+            <td style="border:1px solid #000; padding:6px 4px; text-align:center; font-weight:800; width:46px;">${cRn}</td>
+            <td style="border:1px solid #000; padding:6px 5px; text-align:center; font-weight:600; width:92px;">${cVillage}</td>
+            <td style="border:1px solid #000; padding:6px 5px; text-align:center; font-weight:600; white-space:nowrap; width:95px;">${cPhone}</td>
+            <td style="border:1px solid #000; padding:6px 5px; text-align:center; font-size:10.5px; white-space:nowrap; width:115px;">${cAadhar}</td>
+            <td style="border:1px solid #000; padding:6px 5px; text-align:right; white-space:nowrap; width:96px;">${amtDisplay}</td>
+        </tr>`;
     });
 
-    table.querySelectorAll('.action-col, .check-col, .fav-star-btn').forEach(el => el.remove());  
+    if (!rowsHtml) {
+        rowsHtml = `<tr><td colspan="7" style="border:1px solid #000; padding:12px; text-align:center; font-weight:700; color:#b91c1c;">इस फ़िल्टर में कोई ग्राहक उपलब्ध नहीं है</td></tr>`;
+    }
 
-    let reportTitle = "ग्राहक सूची (सभी खाते)";
+    let reportTitle = "📋 ग्राहक सूची (सभी खाते)";
     let fileSuffix = "All_Customer_List";
     if (hisabStatusFilterMode === "pending") {
         reportTitle = "⏳ पेंडिंग हिसाब ग्राहक सूची";
@@ -3108,19 +3375,89 @@ function printCustomers(forcedMode) {
         fileSuffix = "Clear_New_Hisab_List";
     }
 
+    if (amtFilterMode === "dena") {
+        reportTitle += " — 🔴 केवल देना";
+        fileSuffix += "_Only_Dena";
+    } else if (amtFilterMode === "jama") {
+        reportTitle += " — 🟢 केवल जमा";
+        fileSuffix += "_Only_Jama";
+    }
+
     let villVal = document.getElementById("villageFilter") ? document.getElementById("villageFilter").value : "";
+    let todayFmt = formatAppDate(new Date().toISOString().split("T")[0]);
     let subFilters = [];
     if (villVal) subFilters.push(`गाँव: ${villVal}`);
+    if (showOnlyFavorites) subFilters.push(`⭐ केवल फेवरेट`);
+    if (amtFilterMode === "dena") subFilters.push(`🔴 केवल देना वाले`);
+    if (amtFilterMode === "jama") subFilters.push(`🟢 केवल जमा वाले`);
     subFilters.push(`कुल ग्राहक: ${visibleCount}`);
+    subFilters.push(`दिनांक: ${todayFmt}`);
+
+    let netBalance = totalDena - totalJama;
+    let netBalLabel = netBalance >= 0 ? "देना (Debit)" : "जमा (Credit)";
+    let netBalColor = netBalance >= 0 ? "#b91c1c" : "#15803d";
 
     window.currentPrintCustName = fileSuffix;
+
     let html = `
-      <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;">
-        <div style="font-size:18px;font-weight:bold;">${reportTitle}</div>
-        <div style="font-size:12px;font-weight:700;margin-top:2px;">${subFilters.join("  |  ")}</div>
+    <div style="font-family: Arial, sans-serif; color:#000; background:#fff; padding:8px; width:100%; box-sizing:border-box;">
+      <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:10px;">
+        <div style="font-size:18px; font-weight:900; color:#1e3a8a;">सैनी ट्रेडिंग कंपनी</div>
+        <div style="font-size:15px; font-weight:800; margin-top:2px;">${reportTitle}</div>
+        <div style="font-size:11.5px; font-weight:700; margin-top:3px; color:#334155;">${subFilters.join("  |  ")}</div>
       </div>
-      ${table.outerHTML}
-    `;  
+
+      <!-- AMOUNT TOTAL SUMMARY STRIP -->
+      <table style="width:100%; border-collapse:collapse; margin-bottom:10px; font-size:11.5px;">
+        <tr>
+          <td style="border:1px solid #000; padding:6px; text-align:center; background:#f8fafc; width:25%;">
+            <div style="font-size:10px; color:#475569; font-weight:700;">कुल ग्राहक</div>
+            <div style="font-size:14px; font-weight:900; color:#1e3a8a;">${visibleCount}</div>
+          </td>
+          <td style="border:1px solid #000; padding:6px; text-align:center; background:#fef2f2; width:25%;">
+            <div style="font-size:10px; color:#b91c1c; font-weight:700;">कुल देना (${denaCount} खाते)</div>
+            <div style="font-size:14px; font-weight:900; color:#b91c1c;">₹${Math.round(totalDena).toLocaleString('en-IN')}</div>
+          </td>
+          <td style="border:1px solid #000; padding:6px; text-align:center; background:#f0fdf4; width:25%;">
+            <div style="font-size:10px; color:#15803d; font-weight:700;">कुल जमा (${jamaCount} खाते)</div>
+            <div style="font-size:14px; font-weight:900; color:#15803d;">₹${Math.round(totalJama).toLocaleString('en-IN')}</div>
+          </td>
+          <td style="border:1px solid #000; padding:6px; text-align:center; background:#eff6ff; width:25%;">
+            <div style="font-size:10px; color:#1e3a8a; font-weight:700;">शुद्ध शेष (${netBalLabel})</div>
+            <div style="font-size:14px; font-weight:900; color:${netBalColor};">₹${Math.round(Math.abs(netBalance)).toLocaleString('en-IN')}</div>
+          </td>
+        </tr>
+      </table>
+
+      <!-- CLEAN ALIGNED CUSTOMER TABLE -->
+      <table style="width:100%; border-collapse:collapse; font-size:11px; color:#000;">
+        <thead>
+          <tr style="background:#e2e8f0; font-weight:800; color:#000;">
+            <th style="border:1px solid #000; padding:6px 4px; text-align:center; width:34px;">क्र.</th>
+            <th style="border:1px solid #000; padding:6px 6px; text-align:left;">नाम व हिसाब स्थिति</th>
+            <th style="border:1px solid #000; padding:6px 4px; text-align:center; width:46px;">र.न.</th>
+            <th style="border:1px solid #000; padding:6px 5px; text-align:center; width:92px;">गाँव</th>
+            <th style="border:1px solid #000; padding:6px 5px; text-align:center; width:95px;">मोबाइल</th>
+            <th style="border:1px solid #000; padding:6px 5px; text-align:center; width:115px;">आधार</th>
+            <th style="border:1px solid #000; padding:6px 5px; text-align:right; width:96px;">राशि (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+        <tfoot>
+          <tr style="background:#fef3c7; font-weight:900; font-size:11.5px;">
+            <td colspan="4" style="border:1px solid #000; padding:7px 6px; text-align:left;">
+              कुल योग (${visibleCount} ग्राहक) — देना: ₹${Math.round(totalDena).toLocaleString('en-IN')} | जमा: ₹${Math.round(totalJama).toLocaleString('en-IN')}
+            </td>
+            <td colspan="3" style="border:1px solid #000; padding:7px 6px; text-align:right; color:${netBalColor};">
+              शुद्ध शेष: ₹${Math.round(Math.abs(netBalance)).toLocaleString('en-IN')} (${netBalLabel})
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>`;
+
     openPrintPreviewManual(html);  
 }  
   
